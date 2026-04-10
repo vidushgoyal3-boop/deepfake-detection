@@ -20,10 +20,10 @@ import os
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader
 
 from model import LightweightDeepfakeDetector
-from dataset import PreprocessedDataset, DeepfakeVideoDataset
+from dataset import PreprocessedDataset
 
 
 def evaluate(model, loader, device):
@@ -43,22 +43,9 @@ def train(args):
     print(f"Device: {device}")
 
     # ------------------------------------------------------------------ data
-    # Use PreprocessedDataset (fast) if --preprocessed flag is set,
-    # otherwise fall back to live video loading with dlib (slow).
-    if args.preprocessed:
-        train_set_full = PreprocessedDataset(args.data, num_frames=4, augment=True)
-        val_set_full   = PreprocessedDataset(args.data, num_frames=4, augment=False)
-        val_size   = max(1, int(0.1 * len(train_set_full)))
-        train_size = len(train_set_full) - val_size
-        train_set, _ = random_split(train_set_full, [train_size, val_size])
-        _, val_set   = random_split(val_set_full,   [train_size, val_size])
-    else:
-        full_dataset = DeepfakeVideoDataset(
-            root=args.data, num_frames=4, img_size=224, augment=True,
-        )
-        val_size   = max(1, int(0.1 * len(full_dataset)))
-        train_size = len(full_dataset) - val_size
-        train_set, val_set = random_split(full_dataset, [train_size, val_size])
+    train_set = PreprocessedDataset(os.path.join(args.data, 'train'), num_frames=4, augment=True)
+    val_set   = PreprocessedDataset(os.path.join(args.data, 'val'),   num_frames=4, augment=False)
+    test_set  = PreprocessedDataset(os.path.join(args.data, 'test'),  num_frames=4, augment=False)
 
     train_loader = DataLoader(train_set, batch_size=args.batch,
                               shuffle=True,  num_workers=args.workers,
@@ -66,8 +53,11 @@ def train(args):
     val_loader   = DataLoader(val_set,   batch_size=args.batch,
                               shuffle=False, num_workers=args.workers,
                               pin_memory=True)
+    test_loader  = DataLoader(test_set,  batch_size=args.batch,
+                              shuffle=False, num_workers=args.workers,
+                              pin_memory=True)
 
-    print(f"Train samples: {train_size}  |  Val samples: {val_size}")
+    print(f"Train samples: {len(train_set)}  |  Val samples: {len(val_set)}  |  Test samples: {len(test_set)}")
 
     # ----------------------------------------------------------------- model
     model = LightweightDeepfakeDetector().to(device)
@@ -124,7 +114,9 @@ def train(args):
         'optimizer': optimizer.state_dict(),
         'val_acc':   best_val_acc,
     }, args.save)
+    test_acc = evaluate(model, test_loader, device)
     print(f"\nTraining complete. Best val acc: {best_val_acc:.2f}%")
+    print(f"Test acc: {test_acc:.2f}%")
     print(f"Checkpoint saved to: {args.save}")
 
 
@@ -142,8 +134,6 @@ if __name__ == '__main__':
                         help='Path to save the best checkpoint')
     parser.add_argument('--resume',        type=str,   default=None,
                         help='Path to checkpoint to resume training from')
-    parser.add_argument('--preprocessed', action='store_true',
-                        help='Use PreprocessedDataset (fast) instead of live video loading')
     args = parser.parse_args()
 
     if not os.path.isdir(args.data):
