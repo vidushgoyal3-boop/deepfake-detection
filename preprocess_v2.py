@@ -111,7 +111,7 @@ def main(args):
             video_name = os.path.splitext(video_file)[0]
             output_video_dir = os.path.join(output_cls_dir, video_name)
 
-            saved = process_video(video_path, output_video_dir, args.frames_per_video)
+            saved = process_video(video_path, output_video_dir, args.frames_per_video, args.num_clips)
 
             status = f"{saved} frames" if saved > 0 else "SKIPPED (no faces)"
             print(f"  [{idx:3d}] {video_file:40s}  {status}")
@@ -125,8 +125,10 @@ if __name__ == '__main__':
                         help='Input folder with real/ and fake/ subfolders')
     parser.add_argument('--out', type=str, default='./data_faces',
                         help='Output folder')
-    parser.add_argument('--frames_per_video', type=int, default=50,
-                        help='Max frames to extract per video')
+    parser.add_argument('--frames_per_video', type=int, default=12,
+                        help='Max frames to extract per video (default 12)')
+    parser.add_argument('--num_clips', type=int, default=3,
+                        help='Number of random clips per video (default 3)')
     args = parser.parse_args()
 
     main(args)
