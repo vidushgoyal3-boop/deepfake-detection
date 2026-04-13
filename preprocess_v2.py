@@ -42,34 +42,48 @@ def extract_face(frame, size=224):
     return cv2.resize(face, (size, size))
 
 
-def process_video(video_path, output_dir, max_frames=50):
-    """Extract faces from video and save to folder."""
+def process_video(video_path, output_dir, max_frames=12, num_clips=3):
+    """Extract faces from 3 random clips in the video.
+
+    Args:
+        video_path: path to video file
+        output_dir: folder to save cropped faces
+        max_frames: max total frames to extract (default 12)
+        num_clips: number of clips to sample (default 3)
+    """
+    import random
+
     os.makedirs(output_dir, exist_ok=True)
 
     cap = cv2.VideoCapture(video_path)
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-    # Calculate sampling step
-    step = max(1, total // max_frames) if total > 0 else 10
+    if total == 0:
+        cap.release()
+        return 0
 
-    frame_idx = 0
+    # Calculate frames per clip
+    frames_per_clip = max_frames // num_clips
+
+    # Pick random starting positions for each clip
+    clip_starts = sorted(random.sample(range(0, max(1, total - frames_per_clip)),
+                                       min(num_clips, total // frames_per_clip)))
+
     saved = 0
 
-    # Read frames sequentially (no seeking — more reliable)
-    while saved < max_frames:
-        ret, frame = cap.read()
-        if not ret:
-            break
+    for start_frame in clip_starts:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
 
-        # Sample every Nth frame
-        if frame_idx % step == 0:
+        for _ in range(frames_per_clip):
+            ret, frame = cap.read()
+            if not ret:
+                break
+
             face = extract_face(frame)
             if face is not None:
                 out_path = os.path.join(output_dir, f"{saved:04d}.jpg")
                 cv2.imwrite(out_path, face, [cv2.IMWRITE_JPEG_QUALITY, 95])
                 saved += 1
-
-        frame_idx += 1
 
     cap.release()
     return saved
