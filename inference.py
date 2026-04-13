@@ -143,7 +143,7 @@ if __name__ == '__main__':
                         help='Path to input video file')
     parser.add_argument('--model', type=str, default='best_model.pth',
                         help='Path to trained model checkpoint')
-    parser.add_argument('--save_frames', type=str, default=None,
+    parser.add_argument('--save_frames', type=str, default='output_f',
                         help='Directory to save extracted cropped faces (optional)')
     args = parser.parse_args()
     main(args)

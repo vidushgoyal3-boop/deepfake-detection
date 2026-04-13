@@ -208,7 +208,11 @@ class PreprocessedDataset(Dataset):
         tensors = []
         for p in paths:
             img = cv2.imread(p)                            # BGR
+            if img is None:
+                continue
             img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)    # RGB
+            img = cv2.resize(img, (224, 224))
+
             tensors.append(self.transform(img))
 
         return torch.stack(tensors, dim=0), label          # [T, 3, H, W]

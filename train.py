@@ -122,7 +122,7 @@ def train(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Train Lightweight 3D CNN Deepfake Detector')
-    parser.add_argument('--data',    type=str,   default='./data',
+    parser.add_argument('--data',    type=str,   default='C:/Users/amarn/Downloads/preprocessed_2',
                         help='Path to dataset root (contains real/ and fake/)')
     parser.add_argument('--epochs',  type=int,   default=50)
     parser.add_argument('--batch',   type=int,   default=8)
@@ -130,7 +130,7 @@ if __name__ == '__main__':
                         help='Learning rate (paper uses 0.0001)')
     parser.add_argument('--workers', type=int,   default=4,
                         help='DataLoader worker processes')
-    parser.add_argument('--save',          type=str,            default='best_model.pth',
+    parser.add_argument('--save',          type=str,            default='amarv2.pth',
                         help='Path to save the best checkpoint')
     parser.add_argument('--resume',        type=str,   default=None,
                         help='Path to checkpoint to resume training from')
