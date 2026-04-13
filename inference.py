@@ -9,6 +9,7 @@ Output:
 """
 
 import argparse
+import os
 import cv2
 import dlib
 import numpy as np
@@ -41,7 +42,7 @@ def extract_face(frame: np.ndarray, size: int = 224) -> np.ndarray | None:
 
 
 def predict(video_path: str, model, device, num_frames: int = 4,
-            num_clips: int = 10) -> tuple[str, float]:
+            num_clips: int = 10, save_frames_dir: str = None) -> tuple[str, float]:
     """
     Sample multiple clips of 4 frames from the video,
     average predictions across all clips for a robust result.
@@ -59,7 +60,11 @@ def predict(video_path: str, model, device, num_frames: int = 4,
 
     all_probs = []
 
-    for start in starts:
+    # Create output directory if saving frames
+    if save_frames_dir:
+        os.makedirs(save_frames_dir, exist_ok=True)
+
+    for clip_idx, start in enumerate(starts):
         faces = []
         cap.set(cv2.CAP_PROP_POS_FRAMES, start)
 
@@ -73,6 +78,13 @@ def predict(video_path: str, model, device, num_frames: int = 4,
 
         if len(faces) < num_frames:
             continue
+
+        # Save cropped faces if requested
+        if save_frames_dir:
+            clip_dir = os.path.join(save_frames_dir, f"clip_{clip_idx:02d}")
+            os.makedirs(clip_dir, exist_ok=True)
+            for i, face in enumerate(faces[:num_frames]):
+                cv2.imwrite(os.path.join(clip_dir, f"{i:04d}.jpg"), face)
 
         # Build tensor [1, T, 3, H, W]
         tensors = [TRANSFORM(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
@@ -116,10 +128,13 @@ def main(args):
     print(f"Analyzing video : {args.video}")
     print()
 
-    label, confidence = predict(args.video, model, device)
+    label, confidence = predict(args.video, model, device, save_frames_dir=args.save_frames)
 
     print(f"Result     : {label}")
     print(f"Confidence : {confidence:.1f}%")
+
+    if args.save_frames:
+        print(f"Frames saved to: {args.save_frames}")
 
 
 if __name__ == '__main__':
@@ -128,5 +143,7 @@ if __name__ == '__main__':
                         help='Path to input video file')
     parser.add_argument('--model', type=str, default='best_model.pth',
                         help='Path to trained model checkpoint')
+    parser.add_argument('--save_frames', type=str, default=None,
+                        help='Directory to save extracted cropped faces (optional)')
     args = parser.parse_args()
     main(args)
